@@ -141,41 +141,36 @@ function item(kind){
  if(kind===5){stroke(0,1,0,-23,4,ivory);puff(0,-23,17,17,'#ff7586');ellipse(0,-23,10,10,ivory);ellipse(0,-23,5,5,'#ff9b26')}
 }
 function paint(e,x,y,hero,h){
- let {root,hip,chest,head,limbs}=pose(e),young=hero||e.npc,shirt=hero?'#0875ed':e.npc?'#57aab6':e.vest,hair=young?'#242039':'#512e2a',parts=[]
- const loc=(b,i=0,j=0,k=0)=>{let v=pt.set(i,j,k).applyMatrix4(b.matrixWorld);return [v.x,v.z*.72-v.y*.71,v.z*.71+v.y*.72]}
- function at(b,i,j,k,fn,bias=0){let [u,v,d]=loc(b,i,j,k);parts.push([d+bias,()=>{ctx.save();ctx.translate(u,v);fn();ctx.restore()}])}
- function link(a,b,w,c){let [u,v,d]=loc(a),[m,n,l]=loc(b);parts.push([(d+l)*.5,()=>{stroke(u,v,m,n,w,tint(c,-.26));stroke(u-1,v-2,m-1,n-2,w*.86,c);stroke(u-w*.18,v-3,m-w*.18,n-3,w*.27,tint(c,.14))}])}
- ctx.save();ctx.translate(x,y);let scale=(hero?1.16:e.height*1.02);ctx.scale(scale,scale)
- for(let {f,thigh,shin,shoe,arm,elbow,hand,prop} of limbs){
- link(thigh,shin,young?16:20,pants);link(shin,shoe,13,pants)
- at(shoe,0,0,5,()=>{puff(0,2,11,8,'#cdcdd9');puff(0,-1,10,7,ivory);rect(-5,-4,10,3,shirt)})
- link(arm,elbow,18,young?shirt:ivory);link(elbow,hand,13,young?shirt:skin)
- at(hand,0,0,0,()=>puff(0,0,8,8,skin),5)
- let kind=hero?f<0?-1:null:e.npc?f>0?-2:null:f>0?6:e.gift
- if(kind!==null)at(prop,6*f,0,5,()=>{ctx.rotate(prop.rotation.z);layer("item"+kind,100,()=>item(kind))},8)
- }
- at(hip,0,0,0,()=>puff(0,0,young?20:25,14,pants))
- at(chest,0,14,0,()=>layer("shirt"+shirt,66,()=>{puff(0,0,young?24:29,28,shirt);if(!young){ctx.fillStyle=ivory;ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText('公考',0,8)}}))
- if(young)at(chest,0,16,-18,()=>{let c=hero?'#ff941e':'#303d64';puff(0,0,20,21,c);rect(-16,0,32,16,tint(c,-.15),5);rect(-14,1,28,11,c,4);rect(-6,-8,12,5,ivory);stroke(-13,1,13,1,2,'#67422b')},2)
- at(head,0,0,0,()=>{
- let [fx,fy,fz]=loc(head,0,0,31),[cx,cy,cz]=loc(head),u=fx-cx,v=fy-cy,d=fz-cz
- ctx.rotate(head.rotation.z);ctx.scale(.84,.84);layer("head"+(young?"y":e.hat?"h":"c")+Math.round(Math.atan2(u,d)*6)+":"+Math.round(v/8),108,()=>{
- puff(0,0,34,33,hair)
- if(d> -6){
- ctx.save();ctx.beginPath();ctx.ellipse(0,0,34,33,0,0,7);ctx.clip()
- let a=u*.66,b=v*.62+6
- puff(a,b,28,25,skin)
- for(let f of [-1,1]){let xx=a+f*11
- ellipse(xx,b,4,6,ink);ellipse(xx-1,b-2,1.6,1.8,ivory);stroke(xx-4,b-9-f,xx+4,b-9+f,2.4,ink);ellipse(a+f*18,b+7,5,2.5,'#ef8568')}
- ellipse(a,b+11,6,4,'#952f39');ellipse(a,b+13,4,1.5,'#ff7071')
+let {limbs,hip,chest,head}=pose(e),npc=e.npc,young=hero||npc
+if(npc)h*=.94
+let face=e.face??e.a,s=Math.sin(face),c=Math.cos(face),r=e.run||0,t=e.stride||0
+let dir=Math.round(Math.acos(clamp(-c,1))*4/Math.PI),k=Math.floor(t*2/Math.PI)%4
+let row=young?0:e.hat?2:e.vest==="#8642cd"||e.vest==="#11955f"?3:1
+if(young&&dir===4)dir=3;let im=dir===4?images[1+row*4+(hero?3:k>>1)]:images[17]
+let w=dir===4?h*im.width/im.height:h
+ctx.save()
+ctx.translate(x+Math.sin(t)*2.4*r,y-(hip.position.y-43)-3.6*r)
+ctx.rotate(-chest.rotation.z*.52+(e.lean||0)*.48+s*r*(hero&&boost>0?.20:.078)+Math.sin(t)*.024*r)
+if(dir!==4&&dir!==0&&s<0)ctx.scale(-1,1)
+if(npc)ctx.filter="saturate(.55)"
+if(hero&&immune>0)ctx.globalAlpha=.83+.16*Math.sin(phase*26)
+if(dir===4)ctx.drawImage(im,-w/2,-h,w,h);else ctx.drawImage(im,152*k,152*(4*row+dir),152,152,-h*.53,-h*1.03,h*1.06,h*1.06);ctx.restore()
+if(!hero){
+ const {prop}=limbs[npc?1:0],v=pt.set(0,0,0).applyMatrix4(prop.matrixWorld)
+ const kind=npc?-2:e.gift
+ ctx.save()
+ let sign=dir===4?(k<2?1:-1):dir===0?-1:(s<0?1:-1)
+ if(npc)sign=s>0?1:-1
+ let lift=clamp((v.y-34)*.38,14)
+ ctx.translate(x+sign*h*.32+v.x*.055,y-h*.42-lift+v.z*.14)
+ ctx.rotate(prop.rotation.z)
+ ctx.scale(.91,.91)
+ if([0,2].includes(kind))ctx.translate(0,-7)
+ layer('gift'+kind,100,()=>item(kind))
  ctx.restore()
- }
- if(young){for(let i=-2;i<=2;i++){ctx.save();ctx.translate(i*12,-19+Math.abs(i)*2);ctx.rotate(.55-i*.21);puff(0,0,10,16,hair);ctx.restore()}if(d<0)puff(0,-1,31,28,hair)}
- else if(e.hat){puff(0,-18,43,19,'#ffcc6a');puff(0,-24,30,15,'#b96735');puff(0,-30,29,17,'#ffdd98')}
- else{for(let i=0;i<10;i++){let a=i*.628;if(d>0&&Math.sin(a)>.28)continue;puff(Math.cos(a)*27,Math.sin(a)*23-4,12,12,hair)}for(let i=-1;i<=1;i++)puff(i*15,-21,13,13,hair);if(d<0)for(let i=-1;i<=1;i++)puff(i*15,3,13,14,hair)}
- })},12)
- parts.sort((a,b)=>a[0]-b[0]);for(let part of parts)part[1]();ctx.restore()
 }
+}
+
 function actor(e){
 let hero=e===p,[x,y]=project(e.x*.77,0,e.z),s=Math.sin(e.a),c=Math.cos(e.a),id=e.id||0,move=e.walk&&state==='run'
 if(y<0||y>H+200)return
@@ -217,4 +212,4 @@ flash.style.boxShadow=freeze>0?'inset 0 0 50px red':immune>0?'inset 0 0 28px aqu
 reset();let last=0
 function frame(ms){let dt=Math.min(.18,(ms-last)/1000);last=ms;if(state==="ready")phase+=dt;if(state==='run'){phase+=dt;for(let left=dt;left>0&&state==="run";left-=1/60)step(Math.min(left,1/60));animate(p,dt);for(let e of gang)animate(e,dt)}if(state==='run'||state==='ready'||window.drawn!==state){draw();window.drawn=state}requestAnimationFrame(frame)}
 tip.innerHTML='正在布置考点…'
-Promise.all(['street'].map(async name=>{let im=new Image();im.src=name+'.webp';await im.decode();return im})).then(a=>{images=a;tip.innerHTML='拖动摇杆或按 WASD 开跑';requestAnimationFrame(frame)}).catch(()=>tip.innerText='加载失败，点击刷新重试')
+Promise.all(['street',...Array.from({length:16},(_,i)=>'p'+i),'stride-v2'].map(async name=>{let im=new Image();im.src=name+'.webp';await im.decode();return im})).then(a=>{images=a;tip.innerHTML='拖动摇杆或按 WASD 开跑';requestAnimationFrame(frame)}).catch(()=>tip.innerText='加载失败，点击刷新重试')
