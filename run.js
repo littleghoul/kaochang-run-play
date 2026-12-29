@@ -39,19 +39,41 @@ for(let b of gang){if(b===e||Math.abs(b.z-e.z)>1.6)continue;let h=e.x-b.x,k=e.z-
 e.x=clamp(e.x,6.7)
 if(d<1.04&&immune<=0&&e.alert<=0){hit++;freeze=.45;immune=3.25;e.stop=3;hp.style.width=(100-hit*20)+'%';say('被扫码了！礼品 +1');sound(100);if(hit===5){end('lose');return}}
 }}
+function animate(e,dt){
+const hero=e===p
+if(e.face==null){e.face=e.a;e.stride=(e.id||0)*1.71;e.run=0;e.lean=0;e.lastX=e.x;e.lastZ=e.z}
+dt=Math.max(.001,dt);let travel=Math.hypot(e.x-e.lastX,e.z-e.lastZ),speed=travel/dt
+e.lastX=e.x;e.lastZ=e.z
+let delta=Math.atan2(Math.sin(e.a-e.face),Math.cos(e.a-e.face))
+let turn=clamp(delta*(1-Math.exp(-dt*(hero?24:17))),dt*(hero?21:15))
+e.face+=turn
+e.lean+=(clamp(turn/dt*.009,.125)-e.lean)*(1-Math.exp(-dt*16))
+e.run+=(Math.min(1,speed/1.8)-e.run)*(1-Math.exp(-dt*(speed>1?23:13)))
+e.stride+=dt*Math.min(22,Math.sqrt(speed)*5.65)
+}
+function paint(e,x,y,hero,h){
+let face=e.face??e.a,s=Math.sin(face),c=Math.cos(face),r=e.run||0,t=e.stride||0
+let dir=Math.round(Math.acos(clamp(-c,1))*4/Math.PI),k=Math.floor(t*2/Math.PI)%4
+let row=hero?0:1+e.id%3
+if(hero&&dir===4)dir=3;let im=dir===4?images[1+row*4+(hero?3:k>>1)]:images[17]
+let w=dir===4?h*im.width/im.height:h
+ctx.save()
+ctx.translate(x+Math.sin(t)*2.4*r,y-((1-Math.cos(2*t))*.5)*7*r)
+ctx.rotate((e.lean||0)+s*r*(hero&&boost>0?.20:.078)+Math.sin(t)*.024*r)
+if(dir!==4&&dir!==0&&s<0)ctx.scale(-1,1)
+if(hero&&immune>0)ctx.globalAlpha=.83+.16*Math.sin(phase*26)
+if(dir===4)ctx.drawImage(im,-w/2,-h,w,h);else ctx.drawImage(im,152*k,152*(4*row+dir),152,152,-h*.53,-h*1.03,h*1.06,h*1.06);ctx.restore()
+}
+
 function actor(e){
-let hero=e===p,[x,y]=project(e.x*.77,0,e.z),s=Math.sin(e.a),c=Math.cos(e.a),id=e.id||0,move=e.walk&&state==='run',tick=phase*13+id,side=Math.abs(s)>.69
+let hero=e===p,[x,y]=project(e.x*.77,0,e.z),s=Math.sin(e.a),c=Math.cos(e.a),id=e.id||0,move=e.walk&&state==='run'
 if(state!=="ready"&&(y<0||y>H+160))return
-let row=hero?0:1+id%3,col=side?2:(c<0)===hero?(move&&Math.sin(tick)>0?1:0):3
 if(state==="ready"){y+=(H*.53-project(0,0,100)[1]);if(y<H*.24)return;if(!hero&&id<8){y=H*(.815-id*.038);x=[305,700,565,830,256,615,322,755][id]}}
-let im=images[1+row*4+col],h=(hero?132:105+id%5*3),w=h*im.width/im.height
+let h=hero?132:105+id%5*3,w=h*.78
 ellipse(x+10,y-3,w*.49,15,'#1a223d46')
 if(hero){ctx.save();ctx.shadowColor='#2affec';ctx.shadowBlur=18;ellipse(x,y-6,50,21,'#3ffff74d');ctx.strokeStyle='#85fff1';ctx.lineWidth=5;ctx.stroke();ctx.restore()
 if(move)for(let j=0;j<6;j++){let r=(phase*2+j/6)%1;ellipse(x-s*r*87+Math.sin(j*7)*9,y-c*r*76,4+10*r,4+8*r,'rgba(255,255,255,'+(.86-r*.8)+')')}}
-ctx.save();ctx.translate(x,y+(move?-Math.abs(Math.sin(tick))*8:0));if(side&&s<0)ctx.scale(-1,1)
-if(move&&col>=2)ctx.rotate(.055*Math.sin(tick))
-if(hero&&immune>0)ctx.globalAlpha=.83+.16*Math.sin(phase*26)
-ctx.drawImage(im,-w/2,-h,w,h);ctx.restore()
+paint(e,x,y,hero,h)
 if(hero||e.stop>0||e.alert>0||state==='ready'&&[1,4,8].includes(id)){
 ctx.font='900 44px system-ui';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='white';ctx.fillStyle=hero?'#00d38c':e.stop>0?'#039aeb':'#ff2025';let t=hero?'▼':e.stop>0?'…':'！';ctx.strokeText(t,x,y-h-10);ctx.fillText(t,x,y-h-10)}
 }
@@ -81,6 +103,6 @@ for(let [el,t,s] of [[dash,cd,'👟'],[talk,tc,'💬']]){el.firstChild.textConte
 flash.style.boxShadow=freeze>0?'inset 0 0 50px red':immune>0?'inset 0 0 28px aqua':'none'
 }
 let last=0
-function frame(ms){let dt=Math.min(.08,(ms-last)/1000);last=ms;if(state==='run'){phase+=dt;step(dt)}if(state==='run'||window.drawn!==state){draw();window.drawn=state}requestAnimationFrame(frame)}
+function frame(ms){let dt=Math.min(.08,(ms-last)/1000);last=ms;if(state==='run'){phase+=dt;step(dt);animate(p,dt);for(let e of gang)animate(e,dt)}if(state==='run'||window.drawn!==state){draw();window.drawn=state}requestAnimationFrame(frame)}
 tip.innerHTML='正在布置考点…'
-Promise.all(['street',...Array.from({length:16},(_,i)=>'p'+i)].map(async name=>{let im=new Image();im.src=name+'.webp';await im.decode();return im})).then(a=>{images=a;tip.innerHTML='拖动摇杆或按 WASD 开跑';requestAnimationFrame(frame)}).catch(()=>tip.innerText='加载失败，点击刷新重试')
+Promise.all(['street',...Array.from({length:16},(_,i)=>'p'+i),'stride-v2'].map(async name=>{let im=new Image();im.src=name+'.webp';await im.decode();return im})).then(a=>{images=a;tip.innerHTML='拖动摇杆或按 WASD 开跑';requestAnimationFrame(frame)}).catch(()=>tip.innerText='加载失败，点击刷新重试')
